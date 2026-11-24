@@ -65,7 +65,11 @@ public class Simulator
 	{
 		running = false;
 		time = 0;
-		if (scenario != null) scenario.reset();
+		if (scenario != null)
+		{
+			scenario.reset();
+		}
+		
 		notifyListeners();
 	}
 	

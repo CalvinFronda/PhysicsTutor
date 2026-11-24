@@ -149,6 +149,7 @@ public class ExploreMode implements LearningMode
 				v.setValue(fromSlider(v, slider.getValue()));
 				label.setText(sliderText(v));
 				scenario.reset(); // recalculates the unknowns
+				view.repaint(); // redraws scenarios when sliders change
 				refreshValues();
 			});
 			

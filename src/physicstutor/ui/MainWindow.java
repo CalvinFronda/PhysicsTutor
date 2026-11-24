@@ -13,7 +13,6 @@
  */
 package physicstutor.ui;
 
-import physicstutor.simulation.SimulationScenario;
 import physicstutor.simulation.*;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
@@ -48,6 +47,7 @@ public class MainWindow extends JFrame
 		
 		scenarios.add(new InclinedPlane());
 		scenarios.add(new CircularMotion());
+		scenarios.add(new ProjectileMotion());
 		
 		modes.add(new AnalyzeMode());
 		modes.add(new ExploreMode());

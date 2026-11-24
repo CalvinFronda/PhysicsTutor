@@ -37,7 +37,7 @@ import java.awt.geom.Rectangle2D;
  * Purpose: The reponsibility of SimulationPanel is the UI component for the
  * Explore mode.
  *
- * SimulationPanel is-a JPanel that is SimulationListener 
+ * SimulationPanel is-a JPanel that is SimulationListener
  * 
  */
 public class SimulationPanel extends JPanel implements SimulationListener
@@ -86,6 +86,11 @@ public class SimulationPanel extends JPanel implements SimulationListener
 		{
 			drawCircle(g2, circle);
 		}
+		else if (scenario instanceof ProjectileMotion projectile)
+		{
+			drawProjectile(g2, projectile);
+		}
+		
 		g2.dispose();
 	}
 	
@@ -159,6 +164,57 @@ public class SimulationPanel extends JPanel implements SimulationListener
 		// Center pin
 		g2.fillOval(cx - 5, cy - 5, 10, 10);
 		
+		drawBall(g2, p);
+	}
+	
+	private void drawProjectile(Graphics2D g2, ProjectileMotion projectile)
+	{
+		double range = Math.max(projectile.getRange(), 1);
+		double top = Math.max(projectile.getMaxHeight(), 1);
+		
+		// Scale so the whole path fits, with a little room on each side
+		double fitX = (getWidth() - 2.0 * MARGIN) / (range * 1.1);
+		double fitY = (getHeight() - 2.0 * MARGIN) / (top * 1.15);
+		pixelsPerMeter = Math.min(fitX, fitY);
+		useBottomLeftOrigin();
+		drawGround(g2);
+		
+		// Launch platform
+		double h = projectile.getLaunchHeight();
+		if (h > 0)
+		{
+			Point base = toScreen(new Vector2D(0, 0));
+			Point topOfPlatform = toScreen(new Vector2D(0, h));
+			int w = (int) Math.max(12, 0.6 * pixelsPerMeter);
+			g2.setColor(Color.LIGHT_GRAY);
+			g2.fillRect(base.x - w, topOfPlatform.y, w,
+					base.y - topOfPlatform.y);
+			g2.setColor(Color.GRAY);
+			g2.drawRect(base.x - w, topOfPlatform.y, w,
+					base.y - topOfPlatform.y);
+			
+			// Label the height so zooming doesn't look like the height of
+			// platform is changing
+			String label = String.format("h = %.1f m", h);
+			int midY = (topOfPlatform.y + base.y) / 2;
+			g2.drawString(label, base.x + 6, midY + 5);
+		}
+		
+		// Predicted path as a dashed curve
+		Path2D path = new Path2D.Double();
+		double flight = projectile.getFlightTime();
+		for (int i = 0; i <= 60; i++)
+		{
+			Point q = toScreen(projectile.positionAt(flight * i / 60));
+			if (i == 0) path.moveTo(q.x, q.y);
+			else path.lineTo(q.x, q.y);
+		}
+		g2.setColor(Color.LIGHT_GRAY);
+		g2.setStroke(dashed());
+		g2.draw(path);
+		
+		// Ball
+		Point p = toScreen(scenario.getObject().getPosition());
 		drawBall(g2, p);
 	}
 	
