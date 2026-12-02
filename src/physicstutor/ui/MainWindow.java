@@ -51,6 +51,8 @@ public class MainWindow extends JFrame
 		
 		modes.add(new AnalyzeMode());
 		modes.add(new ExploreMode());
+		modes.add(new PracticeMode());
+		
 		for (LearningMode m : modes)
 		{
 			tabs.addTab(m.getName(), m.getPanel());

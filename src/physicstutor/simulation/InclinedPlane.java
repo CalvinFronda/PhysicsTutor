@@ -14,12 +14,14 @@
  */
 package physicstutor.simulation;
 
+import physicstutor.learning.Question;
 import physicstutor.physics.Force;
 import physicstutor.physics.ForceType;
 import physicstutor.physics.Particle;
 import physicstutor.physics.Vector2D;
 
 import java.util.List;
+import java.util.Random;
 
 /**
  * Purpose: Incline Plane scenario. Manages forces that act on an object on an
@@ -48,6 +50,8 @@ public class InclinedPlane extends SimulationScenario
 			0, 0, 1e6, false);
 	private final Variable accel = new Variable("Acceleration", "a", "m/s²", 0,
 			0, 1e6, false);
+	
+	private final Random random = new Random();
 	
 	public InclinedPlane()
 	{
@@ -174,8 +178,9 @@ public class InclinedPlane extends SimulationScenario
 	@Override
 	public void update(double dt)
 	{
-		if (object.getPosition().getY() <= 0) return; // stop when we reach the
-														// bottom
+		// stop when we reach the bottom
+		if (object.getPosition().getY() <= 0) return;
+		
 		object.clearForces();
 		for (Force f : getForces())
 		{
@@ -189,6 +194,33 @@ public class InclinedPlane extends SimulationScenario
 	{
 		object = new Particle(mass.getValue(), topOfRamp());
 		recompute();
+	}
+	
+	@Override
+	public Question generateQuestion()
+	{
+		mass.randomize(random);
+		angle.randomize(random);
+		mu.randomize(random);
+		recompute();
+		
+		String prompt = String.format(
+				"A %.1f kg block sits on a ramp inclined at %.1f°. μ = %.2f and g = %.2f m/s². "
+						+ "What is the block's acceleration down the ramp?",
+				mass.getValue(), angle.getValue(), mu.getValue(),
+				gravity.getValue());
+		
+		String solution = String.format(
+				"tan θ = %.2f %s μ, so the block %s. a = g(sin θ − μ cos θ) = %.2f m/s²",
+				Math.tan(theta()), isSliding() ? ">" : "≤",
+				isSliding() ? "slides" : "stays put (a = 0)",
+				getAcceleration());
+		
+		return new Question(prompt, getAcceleration(), "m/s²", 0.02, List.of(
+				"Draw the free-body diagram first: weight, normal, friction.",
+				"Does it slide? Compare tan θ with μ.",
+				"Along the slope: m·a = m·g·sin θ − μ·m·g·cos θ. The mass cancels."),
+				solution, getEquations().get(2));
 	}
 	
 }

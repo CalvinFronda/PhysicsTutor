@@ -15,7 +15,9 @@
 package physicstutor.simulation;
 
 import java.util.List;
+import java.util.Random;
 
+import physicstutor.learning.Question;
 import physicstutor.physics.Force;
 import physicstutor.physics.ForceType;
 import physicstutor.physics.Particle;
@@ -23,8 +25,7 @@ import physicstutor.physics.Vector2D;
 
 /**
  * Purpose: Projectile Motion scenario. Manages forces acting on an object
- * traveling on
- * an x and y axis
+ * traveling on an x and y axis
  *
  * ProjectileMotion is-a SimulationScenario
  * 
@@ -51,6 +52,7 @@ public class ProjectileMotion extends SimulationScenario
 	private final Variable flightTime = new Variable("Time of flight", "T", "s",
 			0, 0, 1e6, false);
 	
+	private final Random random = new Random();
 	private boolean landed = false;
 	
 	public ProjectileMotion()
@@ -190,6 +192,31 @@ public class ProjectileMotion extends SimulationScenario
 				getInitialVerticalVelocity()));
 		landed = false;
 		recompute();
+	}
+	
+	@Override
+	public Question generateQuestion()
+	{
+		speed.randomize(random);
+		angle.randomize(random);
+		height.randomize(random);
+		reset();
+		
+		String prompt = String.format(
+				"A ball is launched at %.1f m/s, %.1f° above horizontal, from a height of %.1f m. "
+						+ "Ignoring air resistance (g = %.2f m/s²), how far does it travel horizontally before landing?",
+				speed.getValue(), angle.getValue(), height.getValue(),
+				gravity.getValue());
+		
+		String solution = String.format(
+				"vₓ = %.2f m/s, T = %.2f s, so R = vₓ·T = %.2f m",
+				getHorizontalVelocity(), getFlightTime(), getRange());
+		
+		return new Question(prompt, getRange(), "m", 0.02, List.of(
+				"Split the launch velocity into vₓ = v₀ cos θ and vᵧ = v₀ sin θ.",
+				"Find the time of flight from the vertical motion: h + vᵧ·t − ½g·t² = 0.",
+				"Horizontal speed never changes, so R = vₓ·T."), solution,
+				getEquations().get(3));
 	}
 	
 }

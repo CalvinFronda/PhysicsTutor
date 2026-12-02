@@ -1,7 +1,7 @@
 /**
  * Lead Author(s):
  * 
- * @author calvinfronda; student ID
+ * @author calvinfronda
  *
  *         References:
  *         Morelli, R., & Walde, R. (2016).
@@ -13,6 +13,8 @@
  *         Version: 2026-11-10
  */
 package physicstutor.simulation;
+
+import java.util.Random;
 
 /**
  * Purpose: manages different types of variables used throughout the
@@ -50,6 +52,12 @@ public class Variable
 	public void setValue(double v)
 	{
 		this.value = Math.max(min, Math.min(max, v));
+	}
+	
+	public void randomize(Random r)
+	{
+		double v = min + r.nextDouble() * (max - min);
+		setValue(Math.round(v * 10) / 10.0);
 	}
 	
 	public String getName()

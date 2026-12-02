@@ -15,6 +15,7 @@
 package physicstutor.simulation;
 
 import physicstutor.physics.Force;
+import physicstutor.learning.Question;
 import java.util.List;
 import java.util.ArrayList;
 import physicstutor.physics.Particle;
@@ -81,6 +82,9 @@ public abstract class SimulationScenario
 	public abstract void update(double dt);
 	
 	public abstract List<Force> getForces();
+	
+	
+	public abstract Question generateQuestion();
 	
 	// so a JComboBox shows the name
 	@Override

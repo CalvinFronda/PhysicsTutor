@@ -23,6 +23,9 @@ package physicstutor.simulation;
 
 import java.util.List;
 
+import java.util.Random;
+import physicstutor.learning.Question;
+
 import physicstutor.physics.Force;
 import physicstutor.physics.ForceType;
 import physicstutor.physics.Particle;
@@ -54,6 +57,7 @@ public class CircularMotion extends SimulationScenario
 	private final Variable period = new Variable("Period", "P", "s", 0, 0, 1e6,
 			false);
 	
+	private final Random random = new Random();
 	private double phase = 0; // current angle around the circle, radians
 	
 	public CircularMotion()
@@ -169,6 +173,30 @@ public class CircularMotion extends SimulationScenario
 				new Vector2D(radius.getValue(), 0));
 		placeOnCircle();
 		recompute();
+	}
+	
+	@Override
+	public Question generateQuestion()
+	{
+		mass.randomize(random);
+		radius.randomize(random);
+		speed.randomize(random);
+		reset();
+		
+		String prompt = String.format(
+				"A %.1f kg ball on a %.1f m string moves in a horizontal circle at %.1f m/s "
+						+ "on a frictionless table. What is the tension in the string?",
+				mass.getValue(), radius.getValue(), speed.getValue());
+		
+		String solution = String.format(
+				"a_c = v²/r = %.2f m/s², so F_T = m·a_c = %.2f N",
+				getCentripetalAccel(), getTension());
+		
+		return new Question(prompt, getTension(), "N", 0.02, List.of(
+				"The tension is the only force pulling the ball toward the center.",
+				"Centripetal acceleration is a_c = v² / r.",
+				"Newton's 2nd law: F_T = m·a_c."), solution,
+				getEquations().get(1));
 	}
 	
 }
