@@ -14,16 +14,13 @@
 package physicstutor.ui;
 
 import physicstutor.simulation.*;
-import javax.swing.BorderFactory;
-import javax.swing.JComboBox;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTabbedPane;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
+import java.awt.CardLayout;
 import java.util.ArrayList;
 import java.util.List;
+import physicstutor.ui.theme.Theme;
 
 /**
  * Purpose: The reponsibility of MainWindow is ...
@@ -37,45 +34,52 @@ public class MainWindow extends JFrame
 	private final List<LearningMode> modes = new ArrayList<>();
 	private final List<SimulationScenario> scenarios = new ArrayList<>();
 	private SimulationScenario active;
-	
-	private final JTabbedPane tabs = new JTabbedPane();
 	private LearningMode currentMode;
+	
+	private final CardLayout cards = new CardLayout();
+	private HeaderBar header;
+	private final JPanel content = new JPanel(cards);
 	
 	public MainWindow()
 	{
 		super("Physics Tutor");
 		
+		// scenarios
 		scenarios.add(new InclinedPlane());
 		scenarios.add(new CircularMotion());
 		scenarios.add(new ProjectileMotion());
 		
+		// modes
 		modes.add(new AnalyzeMode());
 		modes.add(new ExploreMode());
 		modes.add(new PracticeMode());
 		
+		List<String> names = new ArrayList<>();
 		for (LearningMode m : modes)
 		{
-			tabs.addTab(m.getName(), m.getPanel());
+			names.add(m.getName());
+			
+			content.add(m.getPanel(), m.getName());
 		}
-		tabs.addChangeListener(
-				e -> showMode(modes.get(tabs.getSelectedIndex())));
 		
-		JComboBox<SimulationScenario> picker = new JComboBox<>(
-				scenarios.toArray(new SimulationScenario[0]));
-		picker.addActionListener(e -> setScenario(
-				(SimulationScenario) picker.getSelectedItem()));
-		
-		JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-		top.setBorder(BorderFactory.createEmptyBorder(4, 4, 0, 4));
-		top.add(new JLabel("Scenario:"));
-		top.add(picker);
+		content.setBackground(Theme.PAGE);
+		header = new HeaderBar(names, scenarios);
+		header.onModeSelected(i -> showMode(modes.get(i)));
+		header.onScenarioSelected(this::setScenario);
 		
 		setLayout(new BorderLayout());
-		add(top, BorderLayout.NORTH);
-		add(tabs, BorderLayout.CENTER);
+		add(header, BorderLayout.NORTH);
+		add(content, BorderLayout.CENTER);
 		
-		setScenario(scenarios.get(0));
-		showMode(modes.get(0));
+		// if mode or scenarios are empty, set them to the first one
+		if (!scenarios.isEmpty())
+		{
+			setScenario(scenarios.get(0));
+		}
+		if (!modes.isEmpty())
+		{
+			showMode(modes.get(0));
+		}
 		
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(1000, 650);
@@ -99,7 +103,11 @@ public class MainWindow extends JFrame
 		if (m == currentMode) return;
 		if (currentMode != null) currentMode.deactivate();
 		currentMode = m;
+		cards.show(content, m.getName());
+		header.selectMode(modes.indexOf(m)); // keep the header in step if
+												// called from code
 		currentMode.activate();
+		
 	}
 	
 }

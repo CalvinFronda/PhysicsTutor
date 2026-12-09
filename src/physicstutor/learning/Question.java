@@ -28,7 +28,7 @@ public class Question
 	private final String prompt;
 	private final double answer;
 	private final String units;
-	private final double tolerance; // % off an answer 2%
+	private final double tolerance; // % off an answer can be ~2%
 	private final List<String> hints;
 	private int hintIndex = 0;
 	private final String solution;

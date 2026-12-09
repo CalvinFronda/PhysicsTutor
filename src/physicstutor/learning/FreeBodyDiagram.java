@@ -61,7 +61,40 @@ public class FreeBodyDiagram
 		return surfaceAngle;
 	}
 	
+	/**
+	 * 
+	 * Purpose: Vector component alone the incline, positive DOWN the slope.
+	 * 
+	 * @param v
+	 * @return dot vector value
+	 */
+	public double alongSlope(Vector2D v)
+	{
+		return v.dot(
+				new Vector2D(-Math.cos(surfaceAngle), -Math.sin(surfaceAngle)));
+	}
+	
+	/**
+	 * 
+	 * Purpose: Vector component perpendicular to the incline, positive AWAY
+	 * from surface
+	 * 
+	 * @param v
+	 * @return dot vector value
+	 */
+	public double awayFromSurface(Vector2D v)
+	{
+		return v.dot(
+				new Vector2D(-Math.sin(surfaceAngle), Math.cos(surfaceAngle)));
+	}
+	
 	/** Largest single force magnitude, used by FBDPanel to scale arrows. */
+	
+	/**
+	 * 
+	 * Purpose: Largest force magnitude for the FBDPanel to scale arrows
+	 * @return double 
+	 */
 	public double getMaxMagnitude()
 	{
 		double max = 0;

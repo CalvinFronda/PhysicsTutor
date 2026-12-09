@@ -16,9 +16,6 @@
 package physicstutor.simulation;
 
 import physicstutor.physics.Vector2D;
-import physicstutor.simulation.InclinedPlane;
-import physicstutor.simulation.SimulationListener;
-import physicstutor.simulation.SimulationScenario;
 
 import javax.swing.JPanel;
 import java.awt.BasicStroke;

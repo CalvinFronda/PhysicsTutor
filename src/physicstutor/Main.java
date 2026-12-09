@@ -15,8 +15,9 @@
 package physicstutor;
 
 import physicstutor.ui.MainWindow;
+import physicstutor.ui.theme.Theme;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
+
 
 /**
  * Purpose: The reponsibility of Main is to start the program
@@ -29,16 +30,7 @@ public class Main
 	public static void main(String[] args)
 	{
 		SwingUtilities.invokeLater(() -> {
-			try
-			{
-				UIManager.setLookAndFeel(
-						UIManager.getSystemLookAndFeelClassName());
-			}
-			catch (Exception ignored)
-			{
-				System.out.println("something wrong");
-			}
-			
+			Theme.install(); // fonts, colors and look and feel from the designs
 			new MainWindow().setVisible(true);
 		});
 	}
