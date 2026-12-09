@@ -136,7 +136,14 @@ public class InclinedPlane extends SimulationScenario
 		accel.setValue(getAcceleration());
 	}
 	
+	
+	
 	// Overrides below are for the SimulationScenario
+	
+	@Override
+	public boolean hasLanded() {
+		return object.getPosition().getY() <= 0;
+	}
 	
 	@Override
 	public double getSurfaceAngle()
@@ -202,7 +209,7 @@ public class InclinedPlane extends SimulationScenario
 		mass.randomize(random);
 		angle.randomize(random);
 		mu.randomize(random);
-		recompute();
+		reset();
 		
 		String prompt = String.format(
 				"A %.1f kg block sits on a ramp inclined at %.1f°. μ = %.2f and g = %.2f m/s². "

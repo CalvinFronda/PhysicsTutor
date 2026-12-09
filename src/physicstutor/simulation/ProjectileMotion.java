@@ -117,6 +117,7 @@ public class ProjectileMotion extends SimulationScenario
 		return height.getValue();
 	}
 	
+	@Override
 	public boolean hasLanded()
 	{
 		return landed;

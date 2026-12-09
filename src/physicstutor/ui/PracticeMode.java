@@ -189,7 +189,7 @@ public class PracticeMode implements LearningMode
 		question = generator.nextQuestion(scenario);
 		graded = false;
 		
-		header.setText("QUESTION " + generator.getCount() + "  ·  "
+		header.setText("QUESTION " + (attempted + 1) + "  ·  "
 				+ scenario.getName().toUpperCase() + "  ·  "
 				+ question.getEquation().getName().toUpperCase());
 		prompt.setText(wrap(question.getPrompt()));
@@ -257,7 +257,7 @@ public class PracticeMode implements LearningMode
 			}
 			recentModel.add(0,
 					(right ? "Correct" : "Missed") + "   "
-							+ generator.getCount() + ". "
+							+ attempted + ". "
 							+ question.getEquation().getName());
 			updateScore();
 		}

@@ -49,6 +49,10 @@ public abstract class SimulationScenario
 		return object;
 	}
 	
+	public boolean hasLanded() {
+		return false;
+	}
+	
 	/**
 	 * Angle (radians) of the surface the object rests on, or NaN if there isn't
 	 * one.

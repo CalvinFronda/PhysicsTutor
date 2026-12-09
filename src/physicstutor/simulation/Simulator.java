@@ -76,7 +76,16 @@ public class Simulator
 	/** Advance exactly one time step (used by the Step button). */
 	public void step()
 	{
-		if (scenario == null) return;
+		if (scenario == null) {
+			return;
+		} 
+		if(scenario.hasLanded()) {
+			running = false; 
+			notifyListeners();
+			return;
+		}
+		
+			
 		scenario.update(dt);
 		time += dt;
 		notifyListeners();

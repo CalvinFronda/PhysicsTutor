@@ -25,7 +25,6 @@ import physicstutor.simulation.SimulationScenario;
 public class QuestionGenerator
 {
 	private Question current;
-	private int count = 0;
 	
 	/** 
 	/*
@@ -34,7 +33,6 @@ public class QuestionGenerator
 	public Question nextQuestion(SimulationScenario s)
 	{
 		current = s.generateQuestion();
-		count++;
 		return current;
 	}
 	
@@ -43,12 +41,5 @@ public class QuestionGenerator
 		return current;
 	}
 	
-	/**
-	 * Purpose: gets how many questions have been asked during this session
-	 * 
-	 */
-	public int getCount()
-	{
-		return count;
-	}
+
 }
