@@ -33,6 +33,7 @@ public final class AppColor
 	// Blue
 	public static final Color Blue = new Color(0x1D4ED8);
 	public static final Color DarkBlue = new Color(0x1E3A8A);
+	public static final Color LightBlue = new Color(0xC7D2FE);
 	
 	// Purple
 	public static final Color Purple = new Color(0x7C3AED);

@@ -50,9 +50,19 @@ public class MainWindow extends JFrame
 		scenarios.add(new ProjectileMotion());
 		
 		// modes
-		modes.add(new AnalyzeMode());
+		AnalyzeMode analyze = new AnalyzeMode();
+		PracticeMode practice = new PracticeMode();
 		modes.add(new ExploreMode());
-		modes.add(new PracticeMode());
+		modes.add(analyze);
+		modes.add(practice);
+		
+		// "Show in Analyze": the window connects the two modes, so neither needs to know the other
+		practice.onShowInAnalyze((questionScenario, label) ->
+		{
+			analyze.showPinned(questionScenario, label);
+			showMode(analyze);
+		});
+
 		
 		List<String> names = new ArrayList<>();
 		for (LearningMode m : modes)

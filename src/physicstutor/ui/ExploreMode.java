@@ -378,11 +378,9 @@ public class ExploreMode implements LearningMode
 	@Override
 	public void activate()
 	{
-		if (scenario != null)
-		{
-			setScenario(scenario);
-		}
+		
 		timer.start();
+		refreshLive();
 	}
 	
 	@Override

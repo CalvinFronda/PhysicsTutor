@@ -1,4 +1,5 @@
 /**
+ * 
  * Lead Author(s):
  * 
  * @author calvinfronda
@@ -15,29 +16,31 @@
 package physicstutor.ui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.function.BiConsumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.JSeparator;
 
 import physicstutor.learning.Question;
 import physicstutor.learning.QuestionGenerator;
 import physicstutor.simulation.SimulationScenario;
 import physicstutor.simulation.Variable;
+import physicstutor.ui.theme.Theme;
+import physicstutor.ui.theme.Card;
+import physicstutor.ui.theme.Pill;
+import physicstutor.ui.theme.StyledButton;
 
 /**
  * Purpose: PracticeMode shows the user a question relating to the current
@@ -47,14 +50,14 @@ import physicstutor.simulation.Variable;
  */
 public class PracticeMode implements LearningMode
 {
-	private static final Color CORRECT_BG = Color.LIGHT_GRAY;
-	private static final Color CORRECT_FG = Color.GREEN;
-	private static final Color WRONG_BG = Color.LIGHT_GRAY;
-	private static final Color WRONG_FG = Color.RED;
+	
+	private static final int MAX_RECENT = 8;
 	
 	private SimulationScenario scenario;
 	private final QuestionGenerator generator = new QuestionGenerator();
 	private Question question;
+	private boolean showing = false;
+	private boolean isCorrect = false;
 	
 	// Score for this session
 	private int correct = 0;
@@ -62,25 +65,35 @@ public class PracticeMode implements LearningMode
 	private int streak = 0;
 	private boolean graded = false; // only the first Check on a question counts
 	
+	// "Show in Analyze": MainWindow decides what that means, so modes don't
+	// know about each other
+	private final StyledButton analyzeButton = new StyledButton(
+			"Show in Analyze", StyledButton.Kind.SECONDARY);
+	private BiConsumer<SimulationScenario, String> showInAnalyze = (s,
+			label) -> {
+	};
+	
 	// Question card
-	private final JPanel root = new JPanel(new BorderLayout());
+	private final JPanel root = new JPanel(new BorderLayout(Theme.GAP + 8, 0));
 	private final JLabel header = new JLabel();
 	private final JLabel prompt = new JLabel();
-	private final JPanel givens = new JPanel(
-			new FlowLayout(FlowLayout.LEFT, 6, 0));
-	private final JTextField answerField = new JTextField(10);
+	private final JPanel givens = new JPanel();
+	private final JTextField answerField = new JTextField();
 	private final JLabel unitsLabel = new JLabel();
-	private final JButton checkButton = new JButton("Check");
-	private final JButton hintButton = new JButton();
+	private final StyledButton checkButton = new StyledButton("Check",
+			StyledButton.Kind.PRIMARY);
+	private final StyledButton hintButton = new StyledButton("Hint",
+			StyledButton.Kind.SECONDARY);
 	private final JPanel hintsPanel = new JPanel();
-	private final JLabel feedback = new JLabel();
-	private final JButton solutionButton = new JButton("Show worked solution");
+	private final Pill feedback = Pill.callout("", Theme.CORRECT_BG,
+			Theme.CORRECT_BORDER, Theme.CORRECT_TEXT);
+	private final JButton solutionButton = new JButton();
 	private final JLabel solution = new JLabel();
 	
 	// Sidebar
 	private final JLabel scoreLabel = new JLabel();
 	private final JLabel streakLabel = new JLabel();
-	private final DefaultListModel<String> recentModel = new DefaultListModel<>();
+	private final JPanel recentList = new JPanel();
 	
 	public PracticeMode()
 	{
@@ -91,90 +104,166 @@ public class PracticeMode implements LearningMode
 	
 	private void buildUI()
 	{
-		JPanel card = new JPanel();
-		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-		card.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+		root.setBackground(Theme.PAGE);
+		root.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 		
-		header.setForeground(new Color(0x5B606A));
-		header.setFont(header.getFont().deriveFont(Font.BOLD, 12f));
-		prompt.setFont(prompt.getFont().deriveFont(Font.PLAIN, 17f));
+		header.setFont(Theme.semibold(12.5f));
+		header.setForeground(Theme.MUTED);
+		prompt.setFont(Theme.medium(20f));
+		givens.setOpaque(false);
+		givens.setLayout(new BoxLayout(givens, BoxLayout.X_AXIS));
 		
-		// Answer row: [ text field | units ] Check Hint
-		JPanel answerRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-		answerField.setFont(answerField.getFont().deriveFont(16f));
-		answerRow.add(answerField);
-		answerRow.add(unitsLabel);
+		JLabel answerLabel = new JLabel("Your answer");
+		answerLabel.setFont(Theme.medium(15f));
+		
+		JPanel answerRow = new JPanel();
+		answerRow.setLayout(new BoxLayout(answerRow, BoxLayout.X_AXIS));
+		answerRow.setOpaque(false);
+		answerRow.add(buildAnswerBox());
+		answerRow.add(Box.createHorizontalStrut(10));
 		answerRow.add(checkButton);
+		answerRow.add(Box.createHorizontalStrut(10));
 		answerRow.add(hintButton);
+		answerRow.add(Box.createHorizontalGlue());
+		answerRow.add(analyzeButton);
+		answerRow.add(Box.createHorizontalGlue());
 		
 		hintsPanel.setLayout(new BoxLayout(hintsPanel, BoxLayout.Y_AXIS));
-		
-		feedback.setOpaque(true);
-		feedback.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+		hintsPanel.setOpaque(false);
 		feedback.setVisible(false);
 		
+		// "Show worked solution" looks like a link, not a button
+		solutionButton.setContentAreaFilled(false);
+		solutionButton.setBorderPainted(false);
+		solutionButton.setFocusPainted(false);
+		solutionButton.setBorder(BorderFactory.createEmptyBorder());
+		solutionButton.setFont(Theme.medium(15f));
+		solutionButton.setForeground(Theme.TEXT);
+		solutionButton
+				.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		solution.setVisible(false);
 		
-		JButton nextButton = new JButton("Next question");
+		StyledButton nextButton = new StyledButton("Next question",
+				StyledButton.Kind.DARK);
 		JPanel nextRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+		nextRow.setOpaque(false);
 		nextRow.add(nextButton);
 		
-		// Stack everything top to bottom, left-aligned
-		for (JComponent c : new JComponent[] { header, prompt, givens,
-				new JLabel("Your answer"), answerRow, hintsPanel, feedback,
-				solutionButton, solution, nextRow })
+		JSeparator line = new JSeparator();
+		line.setForeground(Theme.BORDER);
+		
+		// Stack everything top to bottom, left-aligned, with the mockup's
+		// spacing
+		Card card = new Card(null, Theme.SURFACE, Theme.BORDER, Theme.RADIUS,
+				28);
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		Object[] rows = { header, 14, prompt, 18, givens, 22, answerLabel, 8,
+				answerRow, 18, hintsPanel, feedback, 18, line, 12,
+				solutionButton, 8, solution, 18, nextRow };
+		for (Object r : rows)
 		{
-			c.setAlignmentX(Component.LEFT_ALIGNMENT);
-			card.add(c);
-			card.add(Box.createVerticalStrut(12));
+			if (r instanceof Integer gap)
+			{
+				card.add(Box.createVerticalStrut(gap));
+			}
+			else
+			{
+				JComponent c = (JComponent) r;
+				c.setAlignmentX(Component.LEFT_ALIGNMENT);
+				card.add(c);
+			}
 		}
 		
 		// Buttons
 		checkButton.addActionListener(e -> checkAnswer());
-		answerField.addActionListener(e -> checkAnswer());
+		answerField.addActionListener(e -> checkAnswer()); // Enter key also
+		analyzeButton.addActionListener(e -> {
+			if (question != null)
+			{
+				showInAnalyze.accept(generator.getQuestionScenario(),
+						"Question " + currentNumber());
+			}
+		}); // checks
 		hintButton.addActionListener(e -> showHint());
-		
 		solutionButton.addActionListener(e -> toggleSolution());
 		nextButton.addActionListener(e -> newQuestion());
 		
-		// Pin the card to the top so BoxLayout doesn't spread the rows apart
-		JPanel top = new JPanel(new BorderLayout());
-		top.add(card, BorderLayout.NORTH);
-		root.add(new JScrollPane(top), BorderLayout.CENTER);
+		JPanel main = new JPanel(new BorderLayout()); // keeps the card at its
+														// natural height
+		main.setOpaque(false);
+		main.add(card, BorderLayout.NORTH);
+		
+		root.add(main, BorderLayout.CENTER);
 		root.add(buildSidebar(), BorderLayout.EAST);
+	}
+	
+	/**
+	 * The text box with its units in a gray box on the right, like "[ 3.2 |
+	 * m/s² ]".
+	 */
+	private JComponent buildAnswerBox()
+	{
+		answerField.setFont(Theme.sans(17f));
+		answerField.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+		answerField.setOpaque(false);
+		answerField.setPreferredSize(new Dimension(150, 44));
+		
+		unitsLabel.setFont(Theme.sans(15f));
+		unitsLabel.setForeground(Theme.MUTED);
+		unitsLabel.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.BORDER),
+				BorderFactory.createEmptyBorder(0, 12, 0, 12)));
+		
+		Card box = new Card(new BorderLayout(), Theme.SURFACE,
+				Theme.INPUT_BORDER, Theme.CONTROL_RADIUS, 1)
+		{
+			@Override
+			public Dimension getMaximumSize()
+			{
+				return getPreferredSize(); // don't stretch across the row
+			}
+		};
+		box.add(answerField, BorderLayout.CENTER);
+		box.add(unitsLabel, BorderLayout.EAST);
+		return box;
 	}
 	
 	private JPanel buildSidebar()
 	{
+		scoreLabel.setFont(Theme.semibold(30f));
+		streakLabel.setFont(Theme.semibold(30f));
 		JPanel stats = new JPanel(new GridLayout(2, 2, 12, 0));
-		scoreLabel.setFont(scoreLabel.getFont().deriveFont(Font.BOLD, 26f));
-		streakLabel.setFont(streakLabel.getFont().deriveFont(Font.BOLD, 26f));
+		stats.setOpaque(false);
 		stats.add(scoreLabel);
 		stats.add(streakLabel);
-		stats.add(new JLabel("correct"));
-		stats.add(new JLabel("in a row"));
-		
-		JPanel side = new JPanel(new BorderLayout());
-		side.setPreferredSize(new Dimension(260, 0));
-		side.add(section("This session", stats), BorderLayout.NORTH);
-		side.add(
-				section("Recent questions",
-						new JScrollPane(new JList<>(recentModel))),
-				BorderLayout.CENTER);
+		stats.add(muted("correct"));
+		stats.add(muted("in a row"));
 		updateScore();
-		return side;
+		
+		recentList.setLayout(new BoxLayout(recentList, BoxLayout.Y_AXIS));
+		recentList.setOpaque(false);
+		recentList.add(muted("Answer a question to see it here."));
+		
+		JPanel side = new JPanel();
+		side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+		side.setOpaque(false);
+		side.add(Card.titled("This session", stats));
+		side.add(Box.createVerticalStrut(Theme.GAP));
+		side.add(Card.titled("Recent questions", recentList));
+		
+		JPanel column = new JPanel(new BorderLayout());
+		column.setOpaque(false);
+		column.setPreferredSize(new Dimension(300, 0));
+		column.add(side, BorderLayout.NORTH);
+		return column;
 	}
 	
-	private static JPanel section(String title, JComponent body)
+	private static JLabel muted(String text)
 	{
-		JPanel p = new JPanel(new BorderLayout(0, 8));
-		p.setBorder(BorderFactory.createEmptyBorder(16, 12, 16, 16));
-		JLabel label = new JLabel(title.toUpperCase());
-		label.setForeground(new Color(0x5B606A));
-		label.setFont(label.getFont().deriveFont(Font.BOLD, 12f));
-		p.add(label, BorderLayout.NORTH);
-		p.add(body, BorderLayout.CENTER);
-		return p;
+		JLabel l = new JLabel(text);
+		l.setFont(Theme.sans(13f));
+		l.setForeground(Theme.MUTED);
+		return l;
 	}
 	
 	// ---------- Behavior ----------
@@ -188,32 +277,34 @@ public class PracticeMode implements LearningMode
 		}
 		question = generator.nextQuestion(scenario);
 		graded = false;
-		
-		header.setText("QUESTION " + (attempted + 1) + "  ·  "
-				+ scenario.getName().toUpperCase() + "  ·  "
-				+ question.getEquation().getName().toUpperCase());
-		prompt.setText(wrap(question.getPrompt()));
+		isCorrect = false;
+		header.setText(
+				("Question " + (attempted + 1) + "  ·  " + scenario.getName()
+						+ "  ·  " + question.getEquation().getName())
+								.toUpperCase());
+		prompt.setText(wrap(question.getPrompt(), 640));
 		unitsLabel.setText(question.getUnits());
 		
-		// The scenario randomized its knowns for this question, so show them
+		// The scenario randomized its knowns for this question, so show them as
+		// chips
 		givens.removeAll();
 		for (Variable v : scenario.getKnowns())
 		{
-			JLabel chip = new JLabel(String.format("%s = %.2f %s",
-					v.getSymbol(), v.getValue(), v.getUnits()));
-			chip.setOpaque(true);
-			chip.setBackground(new Color(0xF1F0EB));
-			chip.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+			String text = String.format("%s = %.2f %s", v.getSymbol(),
+					v.getValue(), v.getUnits()).trim();
+			Pill chip = Pill.chip(text);
+			chip.setFont(Theme.sans(13.5f));
 			givens.add(chip);
+			givens.add(Box.createHorizontalStrut(8));
 		}
 		
 		answerField.setText("");
 		hintsPanel.removeAll();
 		feedback.setVisible(false);
-		
+		solution.setText(wrap(question.getSolution(), 640));
+		solution.setFont(Theme.sans(14f));
 		solution.setVisible(false);
-		
-		solutionButton.setText("Show worked solution");
+		solutionButton.setText("▸  Show worked solution");
 		updateHintButton();
 		
 		root.revalidate();
@@ -235,7 +326,8 @@ public class PracticeMode implements LearningMode
 		}
 		catch (NumberFormatException ex)
 		{
-			showFeedback("Enter a number, like 3.2", WRONG_BG, WRONG_FG);
+			showFeedback("<b>Enter a number,</b> like 3.2", false);
+			
 			return;
 		}
 		
@@ -248,6 +340,7 @@ public class PracticeMode implements LearningMode
 			attempted++;
 			if (right)
 			{
+				
 				correct++;
 				streak++;
 			}
@@ -255,24 +348,22 @@ public class PracticeMode implements LearningMode
 			{
 				streak = 0;
 			}
-			recentModel.add(0,
-					(right ? "Correct" : "Missed") + "   "
-							+ attempted + ". "
-							+ question.getEquation().getName());
+			addRecent(attempted + ". " + question.getEquation().getName(),
+					right);
 			updateScore();
 		}
 		
 		if (right)
 		{
+			
 			showFeedback(String.format(
-					"Correct. The answer is %.2f %s (accepted within ±2%%).",
-					question.getAnswer(), question.getUnits()), CORRECT_BG,
-					CORRECT_FG);
+					"<b>Correct.</b> %.2f %s (accepted within ±2%%).",
+					question.getAnswer(), question.getUnits()), true);
+			isCorrect = true;
 		}
 		else
 		{
-			showFeedback("Not quite. Try a hint, or check the worked solution.",
-					WRONG_BG, WRONG_FG);
+			showFeedback("<b>Not quite.</b> Try a hint!", false);
 		}
 	}
 	
@@ -282,41 +373,97 @@ public class PracticeMode implements LearningMode
 		{
 			return;
 		}
-		int number = hintsPanel.getComponentCount() + 1;
-		JLabel hint = new JLabel(
-				wrap("<b>Hint " + number + ":</b> " + question.nextHint()));
+		int number = hintsPanel.getComponentCount() / 2 + 1;
+		Pill hint = Pill.callout(
+				wrap("<b>Hint " + number + ":</b> " + question.nextHint(), 600),
+				Theme.PAGE, null, Theme.TEXT);
 		hint.setAlignmentX(Component.LEFT_ALIGNMENT);
 		hintsPanel.add(hint);
+		hintsPanel.add(Box.createVerticalStrut(10));
 		updateHintButton();
 		root.revalidate();
+		root.repaint();
 	}
 	
 	private void toggleSolution()
 	{
-		boolean show = !solution.isVisible();
-		solution.setVisible(show);
-		if (question.hasMoreHints())
+		if (question == null)
 		{
-			solution.setText(
-					"Please use all hints before viewing the solution.");
+			return;
 		}
-		else
+		
+		// Hiding is always allowed
+		if (solution.isVisible())
 		{
-			solution.setText(wrap(question.getSolution()));
-			solutionButton.setText(
-					show ? "Hide worked solution" : "Show worked solution");
+			solution.setVisible(false);
+			solutionButton.setText("▸  Show worked solution");
+			root.revalidate();
+			return;
 		}
+		
+		// Showing: only after a correct answer, or once every hint has been
+		// used
+		if (!isCorrect && question.hasMoreHints())
+		{
+			
+			showFeedback(wrap(
+					"<b>Try the hints first.</b> The worked solution unlocks after you've used all "
+							+ question.getHintsLeft()
+							+ " remaining hint(s), or answered correctly.",
+					420), false);
+			return;
+		}
+		
+		solution.setVisible(true);
+		solutionButton.setText("▾  Hide worked solution");
 		root.revalidate();
 		
 	}
 	
-	private void showFeedback(String text, Color bg, Color fg)
+	private void showFeedback(String html, boolean right)
 	{
-		feedback.setText(wrap(text));
-		feedback.setBackground(bg);
-		feedback.setForeground(fg);
+		feedback.setText(wrap(html, 600));
+		if (right)
+		{
+			feedback.setColors(Theme.CORRECT_BG, Theme.CORRECT_BORDER,
+					Theme.CORRECT_TEXT);
+		}
+		else
+		{
+			feedback.setColors(Theme.WRONG_BG, Theme.WRONG_BORDER,
+					Theme.WRONG_TEXT);
+		}
 		feedback.setVisible(true);
 		root.revalidate();
+	}
+	
+	private void addRecent(String name, boolean right)
+	{
+		if (attempted == 1)
+		{
+			// remove the "Answer a question" placeholder
+			recentList.removeAll();
+		}
+		JLabel label = new JLabel(name);
+		label.setFont(Theme.sans(14f));
+		JLabel result = new JLabel(right ? "Correct" : "Missed");
+		result.setFont(Theme.semibold(14f));
+		result.setForeground(right ? Theme.CORRECT_LABEL : Theme.WRONG_TEXT);
+		
+		JPanel row = new JPanel(new BorderLayout(8, 0));
+		row.setOpaque(false);
+		row.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+		row.add(label, BorderLayout.CENTER);
+		row.add(result, BorderLayout.EAST);
+		row.setAlignmentX(Component.LEFT_ALIGNMENT);
+		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+		
+		recentList.add(row, 0);
+		while (recentList.getComponentCount() > MAX_RECENT)
+		{
+			recentList.remove(recentList.getComponentCount() - 1);
+		}
+		recentList.revalidate();
 	}
 	
 	private void updateHintButton()
@@ -335,9 +482,10 @@ public class PracticeMode implements LearningMode
 	/**
 	 * JLabels don't wrap text on their own; HTML with a width makes them wrap.
 	 */
-	private static String wrap(String text)
+	private static String wrap(String text, int width)
 	{
-		return "<html><div style='width:520px'>" + text + "</div></html>";
+		return "<html><div style='width:" + width + "px'>" + text
+				+ "</div></html>";
 	}
 	
 	// ---------- LearningMode ----------
@@ -359,21 +507,44 @@ public class PracticeMode implements LearningMode
 	public void setScenario(SimulationScenario scenario)
 	{
 		this.scenario = scenario;
-		newQuestion();
+		question = null;
+		if (showing)
+		{
+			newQuestion();
+		}
+		
 	}
 	
 	@Override
 	public void activate()
 	{
+		showing = true;
 		if (question == null)
 		{
 			newQuestion();
 		}
 	}
 	
+	/**
+	 * MainWindow fills this in: what to do when "Show in Analyze" is clicked.
+	 */
+	public void onShowInAnalyze(BiConsumer<SimulationScenario, String> listener)
+	{
+		this.showInAnalyze = listener;
+	}
+	
+	/**
+	 * The number shown in the header: answered questions + 1, or this one's
+	 * number once answered.
+	 */
+	private int currentNumber()
+	{
+		return graded ? attempted : attempted + 1;
+	}
+	
 	@Override
 	public void deactivate()
 	{
-		// nothing running in this mode
+		showing = false;
 	}
 }

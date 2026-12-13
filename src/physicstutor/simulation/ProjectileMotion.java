@@ -196,6 +196,12 @@ public class ProjectileMotion extends SimulationScenario
 	}
 	
 	@Override
+	protected SimulationScenario createFresh()
+	{
+		return new ProjectileMotion();
+	}
+	
+	@Override
 	public Question generateQuestion()
 	{
 		speed.randomize(random);

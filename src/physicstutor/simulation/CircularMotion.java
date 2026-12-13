@@ -176,6 +176,12 @@ public class CircularMotion extends SimulationScenario
 	}
 	
 	@Override
+	protected SimulationScenario createFresh()
+	{
+		return new CircularMotion();
+	}
+	
+	@Override
 	public Question generateQuestion()
 	{
 		mass.randomize(random);

@@ -24,6 +24,7 @@ import physicstutor.ui.theme.Theme;
 import javax.swing.*;
 import java.awt.*;
 import physicstutor.physics.Vector2D;
+import physicstutor.ui.theme.AppColor;
 import physicstutor.ui.theme.Card;
 import java.util.function.Consumer;
 import java.util.List;
@@ -46,6 +47,13 @@ public class AnalyzeMode implements LearningMode
 	private final JPanel unknownList = new JPanel();
 	private final JPanel equationList = new JPanel();
 	
+	// a practice question sent here from the "Show in Analyze" button.
+	// Show this scenario instead of live one so students get real practice
+	private SimulationScenario pinned;
+	private final JPanel banner = new JPanel(new BorderLayout());
+	private final JLabel bannerText = new JLabel();
+	private JCheckBox netBox;
+	
 	public AnalyzeMode()
 	{
 		buildUI();
@@ -61,6 +69,7 @@ public class AnalyzeMode implements LearningMode
 		title.setFont(Theme.semibold(18f));
 		JCheckBox labels = checkbox("Show labels", view::setShowLabels);
 		JCheckBox net = checkbox("Show net force", view::setShowNet);
+		netBox = net;
 		JPanel toggles = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
 		toggles.setOpaque(false);
 		toggles.add(labels);
@@ -127,9 +136,37 @@ public class AnalyzeMode implements LearningMode
 				JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 		scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 		
+		root.add(buildBanner(), BorderLayout.NORTH);
 		root.add(diagramCard, BorderLayout.CENTER);
 		root.add(scrollPane, BorderLayout.EAST);
 		
+	}
+	
+	private JPanel buildBanner()
+	{
+		
+		bannerText.setFont(Theme.sans(14.5f));
+		
+		JButton back = new JButton("Back to live view");
+		back.setContentAreaFilled(false);
+		back.setBorderPainted(false);
+		back.setFocusPainted(false);
+		back.setBorder(BorderFactory.createEmptyBorder());
+		back.setFont(Theme.semibold(14.5f));
+		back.setForeground(Theme.ACCENT);
+		back.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		back.addActionListener(e -> unpin());
+		
+		Card strip = new Card(new BorderLayout(16, 0), Theme.HIGHLIGHT,
+				AppColor.LightBlue, Theme.CONTROL_RADIUS, 12);
+		strip.add(bannerText, BorderLayout.CENTER);
+		strip.add(back, BorderLayout.EAST);
+		
+		banner.setOpaque(false);
+		banner.setBorder(BorderFactory.createEmptyBorder(0, 0, Theme.GAP, 0));
+		banner.add(strip, BorderLayout.CENTER);
+		banner.setVisible(false);
+		return banner;
 	}
 	
 	private static JCheckBox checkbox(String text, Consumer<Boolean> onChange)
@@ -154,6 +191,11 @@ public class AnalyzeMode implements LearningMode
 		return p;
 	}
 	
+	private SimulationScenario shown()
+	{
+		return pinned != null ? pinned : scenario;
+	}
+	
 	/**
 	 * 
 	 * Purpose: rebuilds diagram if scenario is changed or if user wants to
@@ -161,12 +203,21 @@ public class AnalyzeMode implements LearningMode
 	 */
 	public void refresh()
 	{
+		
+		SimulationScenario scenario = shown();
 		if (scenario == null)
 		{
 			return;
 		}
 		diagram = new FreeBodyDiagram(scenario);
 		view.setDiagram(diagram);
+		
+		// For a practice question, hide the net force: net ÷ mass would give
+		// away the answer
+		boolean question = pinned != null;
+		banner.setVisible(question);
+		netBox.setEnabled(!question);
+		view.setShowNet(!question && netBox.isSelected());
 		
 		buildForceTable();
 		
@@ -276,7 +327,6 @@ public class AnalyzeMode implements LearningMode
 	private static void addMono(JPanel list, String text)
 	{
 		JLabel l = new JLabel(text);
-		
 		l.setAlignmentX(Component.LEFT_ALIGNMENT);
 		l.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
 		list.add(l);
@@ -309,10 +359,27 @@ public class AnalyzeMode implements LearningMode
 		return "Analyze";
 	}
 	
+	public void showPinned(SimulationScenario questionScenario, String label)
+	{
+		pinned = questionScenario;
+		
+		bannerText.setText("<html>Showing <b>" + label + "</b> from Practice. "
+				+ "The net force is hidden so it doesn't give away the answer.</html>");
+		refresh();
+	}
+	
+	/** Go back to following the live scenario (Explore's sliders). */
+	private void unpin()
+	{
+		pinned = null;
+		refresh();
+	}
+	
 	@Override
 	public void setScenario(SimulationScenario scenario)
 	{
 		this.scenario = scenario;
+		pinned = null;
 		refresh();
 	}
 	
@@ -325,8 +392,9 @@ public class AnalyzeMode implements LearningMode
 	@Override
 	public void deactivate()
 	{
-		/* nothing running in this mode */ }
-		
+		pinned = null;
+	}
+	
 	/**
 	 * 
 	 * Purpose: WidthTrackingPanel matches the scroll pane's width so the

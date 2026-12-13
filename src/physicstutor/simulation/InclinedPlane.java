@@ -136,12 +136,11 @@ public class InclinedPlane extends SimulationScenario
 		accel.setValue(getAcceleration());
 	}
 	
-	
-	
 	// Overrides below are for the SimulationScenario
 	
 	@Override
-	public boolean hasLanded() {
+	public boolean hasLanded()
+	{
 		return object.getPosition().getY() <= 0;
 	}
 	
@@ -194,6 +193,12 @@ public class InclinedPlane extends SimulationScenario
 			object.applyForce(f);
 		}
 		object.update(dt);
+	}
+	
+	@Override
+	public SimulationScenario createFresh()
+	{
+		return new InclinedPlane();
 	}
 	
 	@Override

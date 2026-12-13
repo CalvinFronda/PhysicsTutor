@@ -25,13 +25,15 @@ import physicstutor.simulation.SimulationScenario;
 public class QuestionGenerator
 {
 	private Question current;
+	private SimulationScenario questionScenario;
 	
-	/** 
-	/*
+	/**
+	 * 
 	 * Purpose: Ask the scenario for a new question with random values.
 	 */
 	public Question nextQuestion(SimulationScenario s)
 	{
+		questionScenario = s.copy();
 		current = s.generateQuestion();
 		return current;
 	}
@@ -41,5 +43,12 @@ public class QuestionGenerator
 		return current;
 	}
 	
-
+	/**
+	 * Purpose: The copy holding this question's values: masses, angles, forces and so
+	 * on.
+	 */
+	public SimulationScenario getQuestionScenario()
+	{
+		return questionScenario;
+	}
 }

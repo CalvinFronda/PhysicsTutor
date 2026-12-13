@@ -1,7 +1,7 @@
 /**
  * Lead Author(s):
  * 
- * @author calvinfronda; student ID
+ * @author calvinfronda
  * 
  *         References:
  *         Morelli, R., & Walde, R. (2016).
@@ -49,7 +49,8 @@ public abstract class SimulationScenario
 		return object;
 	}
 	
-	public boolean hasLanded() {
+	public boolean hasLanded()
+	{
 		return false;
 	}
 	
@@ -74,10 +75,26 @@ public abstract class SimulationScenario
 		return variables.stream().filter(v -> !v.isAdjustable()).toList();
 	}
 	
+	public SimulationScenario copy()
+	{
+		SimulationScenario c = createFresh();
+		for (int i = 0; i < variables.size(); i++)
+		{
+			c.variables.get(i).setValue(variables.get(i).getValue());
+		}
+		// place the object and recalculate the unknowns for the
+		c.reset(); 
+
+		return c;
+		
+	}
+	
 	public void reset()
 	{
 		object.reset();
 	}
+	
+	protected abstract SimulationScenario createFresh();
 	
 	/** Equations that apply to this scenario. */
 	public abstract List<Equation> getEquations();
@@ -86,7 +103,6 @@ public abstract class SimulationScenario
 	public abstract void update(double dt);
 	
 	public abstract List<Force> getForces();
-	
 	
 	public abstract Question generateQuestion();
 	
