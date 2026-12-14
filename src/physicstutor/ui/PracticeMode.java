@@ -33,6 +33,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.JSeparator;
 
+import physicstutor.learning.InvalidAnswerException;
 import physicstutor.learning.Question;
 import physicstutor.learning.QuestionGenerator;
 import physicstutor.simulation.SimulationScenario;
@@ -288,7 +289,7 @@ public class PracticeMode implements LearningMode
 		// The scenario randomized its knowns for this question, so show them as
 		// chips
 		givens.removeAll();
-		for (Variable v : scenario.getKnowns())
+		for (Variable v : generator.getQuestionScenario().getKnowns())
 		{
 			String text = String.format("%s = %.2f %s", v.getSymbol(),
 					v.getValue(), v.getUnits()).trim();
@@ -322,12 +323,13 @@ public class PracticeMode implements LearningMode
 		double given;
 		try
 		{
-			given = Double.parseDouble(answerField.getText().trim());
+			given = question.parseAnswer(answerField.getText().trim());
 		}
-		catch (NumberFormatException ex)
+		catch (InvalidAnswerException ex)
 		{
-			showFeedback("<b>Enter a number,</b> like 3.2", false);
-			
+			showFeedback("<b>Can't check that yet.</b> " + ex.getMessage(),
+					false);
+			answerField.requestFocusInWindow();
 			return;
 		}
 		

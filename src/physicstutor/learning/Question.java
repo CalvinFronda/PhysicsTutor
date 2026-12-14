@@ -64,16 +64,14 @@ public class Question
 	
 	public int getHintsLeft()
 	{
-		if (hasMoreHints())
-		{
-			return hints.size() - (hintIndex + 1);
-		}
-		return 0;
+		
+		return hints.size() - hintIndex;
+		
 	}
 	
 	public boolean hasMoreHints()
 	{
-		return hintIndex + 1 < hints.size();
+		return getHintsLeft() > 0;
 	}
 	
 	public String getPrompt()
@@ -99,6 +97,55 @@ public class Question
 	public Equation getEquation()
 	{
 		return equation;
+	}
+	
+	/**
+	 * 
+	 * Purpose: Catches what user types into a number or explains why it's wrong
+	 * 
+	 * @param typed
+	 * @return
+	 * @throws InvalidAnswerException if empty, not a number, infinity or
+	 *                                negative when it can't be
+	 */
+	public double parseAnswer(String typed) throws InvalidAnswerException
+	{
+		if (typed == null || typed.isBlank())
+		{
+			throw new InvalidAnswerException("Type an answer first.");
+		}
+		
+		String text = typed.trim();
+		if (!units.isEmpty() && text.endsWith(units))
+		{
+			
+			text = text.substring(0, text.length() - units.length()).trim();
+		}
+		
+		double value;
+		try
+		{
+			value = Double.parseDouble(text);
+		}
+		catch (NumberFormatException e)
+		{
+			// Wrap Java's error in ours: a message for the student, the
+			// original as the cause
+			throw new InvalidAnswerException("\"" + typed.trim()
+					+ "\" isn't a number. Try something like 3.2", e);
+		}
+		
+		if (Double.isNaN(value) || Double.isInfinite(value))
+		{
+			throw new InvalidAnswerException(
+					"That number is too large to check.");
+		}
+		if (value < 0 && answer >= 0)
+		{
+			throw new InvalidAnswerException(
+					"This quantity can't be negative. Check your signs.");
+		}
+		return value;
 	}
 	
 }

@@ -34,7 +34,7 @@ public class QuestionGenerator
 	public Question nextQuestion(SimulationScenario s)
 	{
 		questionScenario = s.copy();
-		current = s.generateQuestion();
+		current = questionScenario.generateQuestion();
 		return current;
 	}
 	
